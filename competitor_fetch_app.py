@@ -21,13 +21,16 @@ col1, col2, col3 = st.columns(3)
 with col1:
     search_area = st.text_input("検索エリア・キーワード", value="大阪本町 ホテル")
 with col2:
-    current_year = date.today().year
-    year = st.selectbox("分析対象年", options=list(range(current_year, current_year + 2)), index=0)
+    start_date = st.date_input("分析開始日", value=date.today(), min_value=date.today())
 with col3:
-    month = st.selectbox(
-        "分析対象月", options=list(range(1, 13)),
-        index=date.today().month - 1, format_func=lambda m: f"{m}月"
-    )
+    # デフォルトの終了日は「開始日が含まれる月の末日」
+    days_in_start_month = calendar.monthrange(start_date.year, start_date.month)[1]
+    default_end = date(start_date.year, start_date.month, days_in_start_month)
+    if default_end < start_date:
+        default_end = start_date
+    end_date = st.date_input("分析終了日", value=default_end, min_value=start_date)
+
+st.caption("開始日は「今日以降」のみ選択できます。Google Hotelsは過去日の空室検索に対応していないためです。")
 
 st.markdown("##### 📍 自社ホテルの位置（競合との距離判定に使用）")
 col_lat, col_lon, col_tier1, col_tier2 = st.columns(4)
@@ -64,8 +67,8 @@ def get_area_tier(distance_km):
         return f"エリア外（{nearby_zone_km}km超）"
 
 
-days_in_month = calendar.monthrange(year, month)[1]
-month_dates = [date(year, month, d) for d in range(1, days_in_month + 1)]
+n_days = (end_date - start_date).days + 1
+month_dates = [start_date + timedelta(days=i) for i in range(n_days)]
 
 
 def get_price_tier(d):
@@ -79,7 +82,7 @@ tier_summary_str = (
     f"日～木: {tier_counts.get('日～木', 0)}日 / "
     f"金・土・祝前日: {tier_counts.get('金・土・祝前日', 0)}日"
 )
-st.caption(f"対象月（{year}年{month}月）の日数内訳：{tier_summary_str}")
+st.caption(f"対象期間（{start_date.strftime('%Y-%m-%d')}〜{end_date.strftime('%Y-%m-%d')}・{n_days}日間）の内訳：{tier_summary_str}")
 
 include_vacation_rentals = st.checkbox("🏠 民泊（バケーションレンタル）も含めて調査する", value=True)
 
