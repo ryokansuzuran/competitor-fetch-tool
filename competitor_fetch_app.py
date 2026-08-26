@@ -2,7 +2,6 @@ import streamlit as st
 import requests
 import pandas as pd
 import os
-import calendar
 import math
 import jpholiday
 from datetime import timedelta, date
@@ -19,18 +18,21 @@ except KeyError:
 
 col1, col2, col3 = st.columns(3)
 with col1:
-    search_area = st.text_input("検索エリア・キーワード", value="大阪本町 ホテル")
+    search_area = st.text_input("検索エリア・キーワード", value="", placeholder="例：大阪市西成区 ホテル")
 with col2:
-    start_date = st.date_input("分析開始日", value=date.today(), min_value=date.today())
+    start_date = st.date_input("分析開始日", value=None, min_value=date.today())
 with col3:
-    # デフォルトの終了日は「開始日が含まれる月の末日」
-    days_in_start_month = calendar.monthrange(start_date.year, start_date.month)[1]
-    default_end = date(start_date.year, start_date.month, days_in_start_month)
-    if default_end < start_date:
-        default_end = start_date
-    end_date = st.date_input("分析終了日", value=default_end, min_value=start_date)
+    end_date = st.date_input("分析終了日", value=None, min_value=start_date if start_date else date.today())
 
 st.caption("開始日は「今日以降」のみ選択できます。Google Hotelsは過去日の空室検索に対応していないためです。")
+
+if not search_area or start_date is None or end_date is None:
+    st.info("👆 検索エリア・分析開始日・分析終了日を入力すると、続きが表示されます。")
+    st.stop()
+
+if end_date < start_date:
+    st.error("⚠️ 分析終了日は分析開始日より後の日付にしてください。")
+    st.stop()
 
 st.markdown("##### 📍 自社ホテルの位置（競合との距離判定に使用）")
 col_lat, col_lon, col_tier1, col_tier2 = st.columns(4)
